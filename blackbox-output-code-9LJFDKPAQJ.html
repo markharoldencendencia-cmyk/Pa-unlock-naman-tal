@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unlock My Heart</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            --heart-empty: #331a1e;
+            --heart-full: #ff0037;
+            --text-color: #ffffff;
+            --accent: #ff8fa3;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text-color);
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            transition: background 0.5s ease;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 90vw;
+            padding: 20px;
+        }
+
+        /* The Heart Progress */
+        .heart-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            border-radius: 50%;
+            padding: 20px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .heart-wrapper:hover {
+            transform: scale(1.05);
+        }
+
+        .heart-wrapper:active {
+            transform: scale(0.95);
+        }
+
+        .heart-icon {
+            font-size: clamp(100px, 20vw, 150px);
+            color: var(--heart-empty);
+            transition: color 0.3s ease, filter 0.3s ease;
+            filter: drop-shadow(0 0 10px rgba(255, 0, 55, 0.3));
+        }
+
+        .heart-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            font-size: clamp(100px, 20vw, 150px);
+            color: var(--heart-full);
+            clip-path: inset(100% 0 0 0);
+            transition: clip-path 0.3s ease, filter 0.3s ease;
+            filter: drop-shadow(0 0 20px rgba(255, 0, 55, 0.8));
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            margin: 20px auto;
+            overflow: hidden;
+            display: none; /* Show on unlock attempt */
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--heart-full);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            opacity: 0.8;
+            animation: pulse 2s infinite;
+            font-weight: 300;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Secret Message */
+        #secretContent {
+            display: none;
+            animation: fadeInScale 1s ease-out forwards;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 2.5rem);
+            margin-bottom: 15px;
+            color: var(--heart-full);
+            text-shadow: 0 0 10px rgba(255, 0, 55, 0.5);
+        }
+
+        p {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            line-height: 1.6;
+            margin: 0;
+            text-align: left; /* For better readability of longer text */
+        }
+
+        /* Accessibility and Focus */
+        .heart-wrapper:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 5px;
+        }
+
+        /* Mobile Optimizations */
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            .heart-wrapper {
+                padding: 10px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--heart-full);
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="gameUI">
+        <div class="heart-wrapper" onclick="handleTap()" tabindex="0" role="button" aria-label="Tap to fill the heart and unlock the message">
+            <div class="heart-icon">❤️</div>
+            <div class="heart-fill" id="fill">❤️</div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="instructions" id="hint">Rapid tap to unlock <span class="loading" id="loading"></span></div>
+    </div>
+
+    <div class="container" id="secretContent">
+        <h1>Happy Valentine's Day, tal².</h1>
+        <p>Di man ko kahatag ug flowers. But I didn't want the day to pass without you receiving something from me. This website is my way of making sure you know you aren't forgotten. HAHAAHAH mao ni akong version sa digital bouquet. I worked on this because a person as special as you deserves to be remembered, regardless of the distance.<br><br>I just want to remind you that no matter how much time passes or how quiet things get, I still remember you. You still hold that same place in my heart, and I still care for you as much as I did before.<br><br>I hope you’re doing well today. Always stay safe, tal².</p>
+    </div>
+
+    <script>
+        let progress = 100; // Starting inset (100 = empty)
+        let isUnlocked = false;
+        const progressFill = document.getElementById('progressFill');
+        const loading = document.getElementById('loading');
+
+        function handleTap() {
+            if (isUnlocked) return;
+
+            progress -= 5; // Increase fill by 5% per tap
+            const fillElement = document.getElementById('fill');
+            fillElement.style.clipPath = `inset(${progress}% 0 0 0)`;
+            fillElement.style.filter = `drop-shadow(0 0 ${20 - progress/5}px rgba(255, 0, 55, 0.8))`;
+
+            // Update progress bar
+            progressFill.style.width = `${100 - progress}%`;
+
+            // Show progress bar after first tap
+            if (progress < 100) {
+                document.querySelector('.progress-bar').style.display = 'block';
+            }
+
+            // Visual feedback
+            const wrapper = document.querySelector('.heart-wrapper');
+            wrapper.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                wrapper.style.transform = 'scale(1)';
+            }, 100);
+
+            // Pulse loading indicator
+            loading.style.animation = 'spin 0.5s ease-in-out';
+            setTimeout(() => {
+                loading.style.animation = 'spin 1s ease-in-out infinite';
+            }, 500);
+
+            if (progress <= 0) {
+                unlock();
+            }
+        }
+
+        function unlock() {
+            isUnlocked = true;
+            document.getElementById('gameUI').style.display = 'none';
+            document.getElementById('secretContent').style.display = 'block';
+            
+            confetti({
+                particleCount: 300,
+                spread: 120,
+                origin: { y: 0.6 },
+                colors: ['#ff0037', '#ffffff', '#ff8fa3', '#ffd1dc'],
+                gravity: 0.8,
+                drift: 1
+            });
+        }
+
+        // Slowly drain progress if they stop tapping (adds challenge!)
+        setInterval(() => {
+            if (!isUnlocked && progress < 100) {
+                progress += 1;
+                document.getElementById('fill').style.clipPath = `inset(${progress}% 0 0 0)`;
+                progressFill.style.width = `${100 - progress}%`;
+            }
+        }, 200);
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                handleTap();
+            }
+        });
+    </script>
+</body>
+</html>
